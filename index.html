@@ -24,7 +24,7 @@ main{gap:11px!important;padding:14px 18px!important;min-height:100%;height:auto!
 header{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:30px;letter-spacing:-.02em}
 #snd{width:44px;height:44px;padding:0;border-radius:50%;color:var(--ink)}
-.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px;border-radius:99px}
 .seg button{padding:7px;font-size:15px;background:none;color:var(--ink);transition:background .25s}
 .seg button[aria-pressed=true]{background:var(--edge);box-shadow:0 2px 8px #0003}
 #stage{flex:1;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;transition:transform .5s cubic-bezier(.2,1.8,.4,1),box-shadow .5s;cursor:default}
@@ -72,14 +72,18 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #listbox{display:flex;flex-direction:column;gap:8px}
 #load{padding:12px;font-size:17px;color:var(--ink);background:var(--glass)}
 @media (prefers-reduced-motion:reduce){.bg,#go{animation:none}}
+#wheelbox{position:relative;width:min(100%,290px,36vh);min-width:200px;aspect-ratio:1;flex:none;touch-action:none}
+#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 6px var(--edge),0 14px 40px #0005}
+#wheelbox::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-13px;border:13px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 3px 3px #0007);z-index:1}
+#win{min-height:1.3em;font-size:28px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:in .5s}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <main>
 <header><h1>Случайное</h1><button id="snd" class="glass" aria-label="Звук"></button></header>
-<div class="seg glass"><button id="mNum">Числа</button><button id="mList">Список</button></div>
-<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><p id="hint"></p></section>
+<div class="seg glass"><button id="mNum">Числа</button><button id="mList">Список</button><button id="mWheel">Колесо</button></div>
+<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas></div><div id="win" hidden></div><p id="hint"></p></section>
 <div id="hist"></div>
 <div class="row" id="range">
 <label class="glass">От<input id="min" inputmode="numeric" maxlength="15" value="1"></label>
@@ -97,8 +101,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),num=$('num'),stage=$('stage'),hint=$('hint'),go=$('go'),min=$('min'),max=$('max'),list=$('list'),uniq=$('uniq');
-let S={mode:'num',min:'1',max:'100',list:'Пицца\nСуши\nБургер\nПаста',uniq:false,sound:true,hist:{num:[],list:[]},used:{}},busy=false;
+let S={mode:'num',min:'1',max:'100',list:'Пицца\nСуши\nБургер\nПаста',uniq:false,sound:true,hist:{num:[],list:[],wheel:[]},used:{}},busy=false;
 try{Object.assign(S,JSON.parse(localStorage.rnd||'{}'))}catch(e){}
+S.hist.wheel=S.hist.wheel||[];
 const save=()=>{try{localStorage.rnd=JSON.stringify(S)}catch(e){}};
 min.value=S.min;max.value=S.max;list.value=S.list;uniq.checked=S.uniq;
 function reels(n,text){
@@ -107,7 +112,7 @@ function reels(n,text){
   return [...num.children];
 }
 function size(len,text){num.style.fontSize=text?Math.max(22,Math.min(58,520/len))+'px':Math.min(104,(Math.min(innerWidth,440)-72)/(len*.76))+'px'}
-function idle(){size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
+function idle(){$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
 function history(){
   const h=$('hist');h.textContent='';
   S.hist[S.mode].forEach(v=>{const e=document.createElement('span');e.className='glass';e.textContent=v;h.append(e)});
@@ -117,7 +122,8 @@ function history(){
 function mode(m){
   if(busy)return;S.mode=m;save();
   $('mNum').setAttribute('aria-pressed',m==='num');$('mList').setAttribute('aria-pressed',m==='list');
-  $('range').hidden=m!=='num';$('listbox').hidden=m!=='list';idle();history();
+  $('range').hidden=m!=='num';$('listbox').hidden=m==='num';
+  $('mWheel').setAttribute('aria-pressed',m==='wheel');num.hidden=m==='wheel';$('wheelbox').hidden=$('win').hidden=m!=='wheel';idle();history();
 }
 function icon(){$('snd').innerHTML='<svg width="22" height="22" viewBox="'+(S.sound?'1.5':'1')+' 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/>'+(S.sound?'<path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>')+'</svg>';$('snd').setAttribute('aria-pressed',S.sound)}
 $('snd').style.background='var(--glass)';
@@ -166,7 +172,7 @@ function pick(n,key){ // индекс 0..n-1
 }
 function run(){
   if(busy)return;
-  const text=S.mode==='list';let res,items,a,n,key;
+  const text=S.mode!=='num';let res,items,a,n,key;
   if(text){
     items=list.value.split('\n').map(x=>x.trim()).filter(Boolean);
     if(items.length<2){hint.textContent='Нужно хотя бы два варианта';return}
@@ -180,6 +186,7 @@ function run(){
   document.activeElement.blur();audio();busy=true;
   const idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
   res=text?items[Number(idx)]:String(a+idx);
+  if(S.mode==='wheel')return spinWheel(items,Number(idx),left0);
   const w=text?1:String(a+n-1n).length,full=res.padStart(w,'0'),lead=text?0:w-res.length;
   size(text?items.reduce((m,x)=>Math.max(m,x.length),0):w,text);
   const cells=reels(w,text),quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -220,7 +227,7 @@ function run(){
   })(start);
 }
 go.onclick=run;
-list.oninput=()=>{S.list=list.value;save()};
+list.oninput=()=>{S.list=list.value;save();if(S.mode==='wheel')drawWheel()};
 // надписи сами исчезают
 let timer;
 new MutationObserver(()=>{hint.classList.remove('off');clearTimeout(timer);timer=setTimeout(()=>hint.classList.add('off'),3000)}).observe(hint,{childList:true});
@@ -245,7 +252,7 @@ $('file').onchange=async e=>{
     }else wb=XLSX.read(buf);
     const out=wb?toLines(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})):lines;
     if(!out.length){hint.textContent='В файле нет имён';return}
-    list.value=out.join('\n');S.list=list.value;S.used={};save();
+    list.value=out.join('\n');S.list=list.value;S.used={};save();if(S.mode==='wheel')drawWheel();
     hint.textContent='Загружено: '+out.length;
   }catch(x){hint.textContent='Не удалось прочитать файл'}
 };
@@ -266,6 +273,56 @@ shake.onchange=async()=>{
   }catch(e){no()}
 };
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// колесо
+let angle=0;
+const lines=()=>list.value.split('\n').map(x=>x.trim()).filter(Boolean);
+function drawWheel(items=lines()){
+  const g=$('wheel').getContext('2d'),n=Math.max(items.length,1),step=Math.PI*2/n;
+  g.clearRect(0,0,600,600);g.save();g.translate(300,300);g.rotate(angle-Math.PI/2);
+  const colors=Math.min(n,360);
+  for(let i=0;i<colors;i++){
+    const d=Math.PI*2/colors;
+    g.beginPath();g.moveTo(0,0);g.arc(0,0,300,i*d,(i+1)*d+.004);
+    g.fillStyle='hsl('+(225+(i*(colors<13?360/colors:47))%140)+' 72% '+(i%2?52:62)+'%)';g.fill();
+  }
+  if(n<=40){
+    g.fillStyle='#fff';g.textAlign='right';g.textBaseline='middle';
+    g.font='600 '+Math.max(15,Math.min(34,420/n))+'px -apple-system,system-ui,sans-serif';
+    items.forEach((t,i)=>{g.save();g.rotate((i+.5)*step);g.fillText(t.length>14?t.slice(0,13)+'…':t,276,0);g.restore()});
+  }
+  g.beginPath();g.arc(0,0,46,0,7);g.fillStyle='#fff';g.fill();g.restore();
+}
+function lock(v){go.disabled=list.disabled=uniq.disabled=busy=v}
+function spinWheel(items,i,left0){
+  lock(true);$('win').textContent='';stage.className='glass';hint.textContent='Крутим…';
+  const step=Math.PI*2/items.length,turn=Math.PI*2,from=angle;
+  const target=-(i+.5+(Math.random()-.5)*.7)*step;
+  const to=from+turn*6+(((target-from)%turn)+turn)%turn;
+  const dur=matchMedia('(prefers-reduced-motion:reduce)').matches?300:5200,start=performance.now();
+  let last=-1,clicked=0;
+  tone(220,.3,.14,0,'triangle',700);
+  (function tick(now){
+    const x=Math.min(1,Math.max(0,now-start)/dur);
+    angle=from+(to-from)*(1-Math.pow(1-x,4));drawWheel(items);
+    const under=Math.floor((((-angle%turn)+turn)%turn)/step);
+    if(under!==last&&now-clicked>55){last=under;clicked=now;tone(1500,.03,.12,0,'triangle',900);navigator.vibrate&&navigator.vibrate(5)}
+    if(x<1)return requestAnimationFrame(tick);
+    lock(false);$('win').textContent=items[i];stage.className='glass win';sparks();
+    [523,659,784,1047].forEach((q,k)=>tone(q,1.1,.14,k*.08));
+    hint.textContent=left0===null?'Готово':left0?'Осталось: '+left0:'Выпали все, начинаем заново';
+    S.hist.wheel=[items[i],...S.hist.wheel].slice(0,10);save();history();
+  })(start);
+}
+$('mWheel').onclick=()=>mode('wheel');
+// колесо можно крутануть пальцем
+let touch;
+$('wheelbox').onpointerdown=e=>touch=[e.clientX,e.clientY];
+$('wheelbox').onpointerup=e=>{if(touch&&Math.hypot(e.clientX-touch[0],e.clientY-touch[1])>30)run();touch=null};
+// мягкий щелчок нажатия
+document.addEventListener('click',e=>{
+  if(!e.target.closest('button,input[type=checkbox]'))return;
+  audio();tone(1250,.028,.16,0,'sine',820);
+},true);
 icon();mode(S.mode);
 </script>
 </body>
