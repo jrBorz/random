@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Случайное число</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:search" content="Генератор случайных чисел на русском. Задаёте диапазон, нажимаете кнопку, и барабаны с цифрами по очереди останавливаются на выпавшем числе. Стиль iOS со стеклянными панелями.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Число">
+<style>
+:root{color-scheme:light;--bg:#eef0f8;--a:#a9c4ff;--b:#e6b8ff;--ink:#14151c;--mut:#62657a;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.9);--acc:#4a55e8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#07080f;--a:#1c2f78;--b:#4a1d6b;--ink:#f5f5fa;--mut:#a2a5bb;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.18);--acc:#6c75ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#07080f;--a:#1c2f78;--b:#4a1d6b;--ink:#f5f5fa;--mut:#a2a5bb;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.18);--acc:#6c75ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:17px -apple-system,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 10% 10%,var(--a),transparent 55%),radial-gradient(circle at 95% 75%,var(--b),transparent 55%),var(--bg)}
+main{height:100%;max-width:440px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:32px;backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 1px var(--edge),0 12px 40px #0002}
+main{gap:11px!important;padding:14px 18px!important;min-height:100%;height:auto!important}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:30px;letter-spacing:-.02em}
+#snd{width:44px;height:44px;padding:0;border-radius:50%;color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:99px}
+.seg button{padding:7px;font-size:15px;background:none;color:var(--ink);transition:background .25s}
+.seg button[aria-pressed=true]{background:var(--edge);box-shadow:0 2px 8px #0003}
+#stage{flex:1;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;transition:transform .5s cubic-bezier(.2,1.8,.4,1),box-shadow .5s;cursor:default}
+#stage.spin{transform:scale(.97)}
+#stage.win{transform:scale(1.02);box-shadow:0 0 60px var(--acc)}
+#hist{display:flex;gap:8px;overflow-x:auto;min-height:34px;scrollbar-width:none}
+#hist>*{flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 13px;border-radius:99px;font-size:15px;color:var(--ink)}
+.set{border-radius:24px;padding:0 16px}
+.set label{display:flex;justify-content:space-between;align-items:center;padding:9px 0;color:var(--ink);font-size:17px}
+.set label+label{border-top:1px solid var(--edge)}
+.set input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:99px;background:#78788055;position:relative;transition:background .25s;flex:none}
+.set input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0004;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.set input:checked{background:#34c759}
+.set input:checked::after{transform:translateX(20px)}
+textarea{width:100%;height:96px;resize:none;border-radius:24px;padding:12px 18px;color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;outline:0}
+[hidden]{display:none!important}
+#num.text .reel{width:100%;-webkit-mask:none;mask:none}
+#num.text{width:100%}
+#num.text b{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#num{display:flex;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3}
+#num .reel{position:relative;width:.76em;height:1.3em;overflow:hidden;text-align:center;transition:width .7s cubic-bezier(.4,0,.2,1);-webkit-mask:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(transparent,#000 8%,#000 92%,transparent);animation:in .5s backwards}
+#num .reel.gone{width:0}
+.reel b{position:absolute;left:0;width:.76em;font-weight:inherit;will-change:transform}
+@keyframes in{from{opacity:0;transform:translateY(.3em) scale(.6);filter:blur(12px)}}
+#num.boom{animation:boom .9s cubic-bezier(.2,.8,.3,1)}
+@keyframes boom{30%{transform:scale(1.28);text-shadow:0 0 40px var(--acc)}60%{transform:scale(.95)}}
+.spark{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none}
+#hint{color:var(--mut)}
+.row{display:flex;gap:11px}
+.row label{flex:1;min-width:0;padding:8px 18px;color:var(--mut);font-size:14px;border-radius:24px}
+input{width:100%;border:0;background:none;color:var(--ink);font:600 28px -apple-system,system-ui,sans-serif;outline:0}
+.row label:focus-within{border-color:var(--acc)}
+button{border:0;border-radius:99px;padding:19px;background:var(--acc);color:#fff;font:600 19px -apple-system,system-ui,sans-serif}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.bg{position:fixed;inset:-40%;z-index:-1;background:radial-gradient(circle at 30% 30%,var(--a),transparent 38%),radial-gradient(circle at 70% 45%,var(--b),transparent 38%),radial-gradient(circle at 40% 72%,#ff6fae55,transparent 35%);animation:flow 16s linear infinite}
+@keyframes flow{0%{transform:rotate(0) scale(1);filter:hue-rotate(0)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1);filter:hue-rotate(360deg)}}
+#go{background:linear-gradient(100deg,#4a55e8,#9b4de0,#d9468f,#4a55e8);background-size:300% 100%;animation:slide 7s linear infinite;flex:none}
+@keyframes slide{to{background-position:150% 0}}
+#snd{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;line-height:0}
+#snd svg{display:block}
+#hint{min-height:1.4em;text-align:center;transition:opacity .5s}
+#hint.off{opacity:0}
+#listbox{display:flex;flex-direction:column;gap:8px}
+#load{padding:12px;font-size:17px;color:var(--ink);background:var(--glass)}
+@media (prefers-reduced-motion:reduce){.bg,#go{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<main>
+<header><h1>Случайное</h1><button id="snd" class="glass" aria-label="Звук"></button></header>
+<div class="seg glass"><button id="mNum">Числа</button><button id="mList">Список</button></div>
+<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><p id="hint"></p></section>
+<div id="hist"></div>
+<div class="row" id="range">
+<label class="glass">От<input id="min" inputmode="numeric" maxlength="15" value="1"></label>
+<label class="glass">До<input id="max" inputmode="numeric" maxlength="15" value="100"></label>
+</div>
+<div id="listbox"><textarea id="list" class="glass" aria-label="Варианты, каждый с новой строки" placeholder="Каждый вариант с новой строки"></textarea>
+<button id="load" class="glass">Загрузить из Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+<div class="set glass">
+<label>Без повторов<input type="checkbox" role="switch" id="uniq"></label>
+<label>Встряхнуть для выбора<input type="checkbox" role="switch" id="shake"></label>
+
+</div>
+<button id="go">Выбрать</button>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),num=$('num'),stage=$('stage'),hint=$('hint'),go=$('go'),min=$('min'),max=$('max'),list=$('list'),uniq=$('uniq');
+let S={mode:'num',min:'1',max:'100',list:'Пицца\nСуши\nБургер\nПаста',uniq:false,sound:true,hist:{num:[],list:[]},used:{}},busy=false;
+try{Object.assign(S,JSON.parse(localStorage.rnd||'{}'))}catch(e){}
+const save=()=>{try{localStorage.rnd=JSON.stringify(S)}catch(e){}};
+min.value=S.min;max.value=S.max;list.value=S.list;uniq.checked=S.uniq;
+function reels(n,text){
+  num.className=text?'text':'';
+  num.innerHTML=Array.from({length:n},(_,i)=>'<span class="reel" style="animation-delay:'+i*60+'ms"><b></b><b></b></span>').join('');
+  return [...num.children];
+}
+function size(len,text){num.style.fontSize=text?Math.max(22,Math.min(58,520/len))+'px':Math.min(104,(Math.min(innerWidth,440)-72)/(len*.76))+'px'}
+function idle(){size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
+function history(){
+  const h=$('hist');h.textContent='';
+  S.hist[S.mode].forEach(v=>{const e=document.createElement('span');e.className='glass';e.textContent=v;h.append(e)});
+  if(S.hist[S.mode].length){const c=document.createElement('button');c.className='glass';c.textContent='Сбросить';c.style.background='var(--glass)';
+    c.onclick=()=>{if(busy)return;S.hist[S.mode]=[];S.used={};save();history();idle()};h.prepend(c)}
+}
+function mode(m){
+  if(busy)return;S.mode=m;save();
+  $('mNum').setAttribute('aria-pressed',m==='num');$('mList').setAttribute('aria-pressed',m==='list');
+  $('range').hidden=m!=='num';$('listbox').hidden=m!=='list';idle();history();
+}
+function icon(){$('snd').innerHTML='<svg width="22" height="22" viewBox="'+(S.sound?'1.5':'1')+' 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/>'+(S.sound?'<path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>')+'</svg>';$('snd').setAttribute('aria-pressed',S.sound)}
+$('snd').style.background='var(--glass)';
+$('snd').onclick=()=>{S.sound=!S.sound;save();audio();icon()};
+$('mNum').onclick=()=>mode('num');$('mList').onclick=()=>mode('list');
+uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save()};
+let ac,master;
+function tone(f,dur,vol=.15,delay=0,type='sine',to){
+  if(!master)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);
+  if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.03,dur/4));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(master);o.start(t);o.stop(t+dur);
+}
+function audio(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='playback';
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    if(!master){master=ac.createGain();master.connect(ac.destination)}
+    master.gain.value=S.sound?1:0;
+  }catch(e){}
+}
+function sparks(){
+  const r=num.getBoundingClientRect();
+  for(let i=0;i<36;i++){
+    const d=document.createElement('i'),an=i/36*6.283,l=90+Math.random()*110;
+    d.className='spark';d.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;background:hsl('+(200+Math.random()*110)+' 100% 72%)';
+    document.body.append(d);
+    d.animate([{transform:'none',opacity:1},{transform:'translate('+Math.cos(an)*l+'px,'+Math.sin(an)*l+'px) scale(0)',opacity:0}],{duration:800+Math.random()*500,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>d.remove();
+  }
+}
+function rand(n){ // 0..n-1 без смещения
+  const bits=n.toString(2).length,buf=new Uint32Array(2);let r;
+  do{crypto.getRandomValues(buf);r=((BigInt(buf[0])<<32n)|BigInt(buf[1]))&((1n<<BigInt(bits))-1n)}while(r>=n);
+  return r;
+}
+function pick(n,key){ // индекс 0..n-1
+  if(!S.uniq)return rand(n);
+  let u=S.used[key]||[];const seen=new Set(u);
+  if(BigInt(u.length)>=n)u=[];
+  let r;do r=rand(n);while(seen.has(String(r)));
+  S.used={[key]:[...u,String(r)]};
+  return r;
+}
+function run(){
+  if(busy)return;
+  const text=S.mode==='list';let res,items,a,n,key;
+  if(text){
+    items=list.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(items.length<2){hint.textContent='Нужно хотя бы два варианта';return}
+    n=BigInt(items.length);key='l'+items.join('|');
+  }else{
+    if(!/^\d+$/.test(min.value)||!/^\d+$/.test(max.value)){hint.textContent='Введите целые числа в оба поля';return}
+    let b;a=BigInt(min.value);b=BigInt(max.value);
+    if(a>b){[a,b]=[b,a];[min.value,max.value]=[max.value,min.value]}
+    n=b-a+1n;key='n'+a+'-'+b;S.min=String(a);S.max=String(b);
+  }
+  document.activeElement.blur();audio();busy=true;
+  const idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
+  res=text?items[Number(idx)]:String(a+idx);
+  const w=text?1:String(a+n-1n).length,full=res.padStart(w,'0'),lead=text?0:w-res.length;
+  size(text?items.reduce((m,x)=>Math.max(m,x.length),0):w,text);
+  const cells=reels(w,text),quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const dur=cells.map((_,i)=>quick?300:text?4200:1600+i*Math.min(420,2000/w)+(i===w-1?1800:0));
+  const end=cells.map((_,i)=>text?items.length*Math.ceil(24/items.length)+Number(idx):10*(2+Math.min(i,4))+Number(full[i]));
+  const total=dur[w-1],done=[];
+  tone(220,.35,.18,0,'triangle',880);tone(1320,.25,.08,.18);
+  tone(70,total/1000,.09,0,'sawtooth',210);
+  for(let t=500,g=620;t<total-150;t+=g,g=Math.max(230,g*.88)){tone(75,.16,.4,t/1000,'sine',45);tone(65,.14,.25,t/1000+.13,'sine',40)}
+  go.disabled=min.disabled=max.disabled=list.disabled=uniq.disabled=true;
+  stage.className='glass spin';hint.textContent='Выбираю…';
+  const start=performance.now();let last=0,left=w;
+  (function tick(now){
+    const el=Math.max(0,now-start);
+    cells.forEach((c,i)=>{
+      if(done[i])return;
+      const x=Math.min(1,el/dur[i]),pos=end[i]*(1-Math.pow(1-x,i===w-1?4:3)),m=Math.floor(pos),f=pos-m;
+      [...c.children].forEach((d,k)=>{
+        const v=m+k;
+        d.textContent=text?items[v%items.length]:(i<lead&&v>=end[i])?'':v%10;
+        d.style.transform='translateY('+(f-k)*100+'%)';
+      });
+      if(i===w-1&&m!==last){last=m;tone(900+x*700,.05,.07,0,'square')}
+      if(x===1){
+        done[i]=1;left--;
+        if(i<lead)c.classList.add('gone');else tone(520+i*60,.18,.16,0,'triangle');
+        navigator.vibrate&&navigator.vibrate(15);
+        if(left===1&&!done[w-1])hint.textContent='Последняя цифра…';
+      }
+    });
+    if(left)return requestAnimationFrame(tick);
+    num.classList.add('boom');sparks();
+    [523,659,784,1047].forEach((q,k)=>tone(q,1.1,.14,k*.08));
+    stage.className='glass win';
+    hint.textContent=left0===null?'Готово':left0?'Осталось: '+left0:'Выпали все, начинаем заново';
+    S.hist[S.mode]=[res,...S.hist[S.mode]].slice(0,10);save();history();
+    busy=false;go.disabled=min.disabled=max.disabled=list.disabled=uniq.disabled=false;
+  })(start);
+}
+go.onclick=run;
+list.oninput=()=>{S.list=list.value;save()};
+// надписи сами исчезают
+let timer;
+new MutationObserver(()=>{hint.classList.remove('off');clearTimeout(timer);timer=setTimeout(()=>hint.classList.add('off'),3000)}).observe(hint,{childList:true});
+stage.onclick=run;
+function toLines(rows){
+  if(rows.length&&/^(№|#|n|имя|фамилия|фио|ф\.и\.о\.?|name|участник[и]?)$/i.test(String(rows[0].find(v=>String(v).trim())||'').trim()))rows=rows.slice(1);
+  return rows.map(r=>{
+    const c=r.map(v=>String(v).replace(/\s+/g,' ').trim()).filter(Boolean),t=c.filter(v=>!/^[\d.,]+$/.test(v));
+    return (t.length?t:c).join(' ');
+  }).filter(Boolean);
+}
+$('load').onclick=()=>{if(!busy)$('file').click()};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||busy)return;
+  try{
+    if(!window.XLSX)throw 0;
+    const buf=await f.arrayBuffer();let wb;
+    if(/\.(csv|txt)$/i.test(f.name)){
+      let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(x){t=new TextDecoder('windows-1251').decode(buf)}
+      wb=/\.txt$/i.test(f.name)?null:XLSX.read(t,{type:'string',raw:true});
+      if(!wb){var lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+    }else wb=XLSX.read(buf);
+    const out=wb?toLines(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})):lines;
+    if(!out.length){hint.textContent='В файле нет имён';return}
+    list.value=out.join('\n');S.list=list.value;S.used={};save();
+    hint.textContent='Загружено: '+out.length;
+  }catch(x){hint.textContent='Не удалось прочитать файл'}
+};
+const shake=$('shake');let prev,hit=0,seen=false;
+function motion(e){
+  const g=e.accelerationIncludingGravity;if(!g||g.x===null)return;seen=true;
+  if(prev&&Math.abs(g.x-prev.x)+Math.abs(g.y-prev.y)+Math.abs(g.z-prev.z)>28&&Date.now()-hit>1500&&!busy){hit=Date.now();run()}
+  prev={x:g.x,y:g.y,z:g.z};
+}
+shake.onchange=async()=>{
+  removeEventListener('devicemotion',motion);
+  if(!shake.checked)return;
+  audio();
+  const no=()=>{shake.checked=false;removeEventListener('devicemotion',motion);hint.textContent='Нет доступа к датчику движения'};
+  try{
+    if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')return no();
+    seen=false;addEventListener('devicemotion',motion);setTimeout(()=>{if(shake.checked&&!seen)no()},1500);
+  }catch(e){no()}
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+icon();mode(S.mode);
+</script>
+</body>
+</html>
