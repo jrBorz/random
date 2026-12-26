@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="maximum-scale=1, user-scalable=no, width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Случайное число</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -113,6 +113,12 @@ textarea{height:74px;border-radius:20px;padding:8px 16px}
 #full strong{font-size:clamp(40px,14vw,72px);line-height:1.15;max-width:100%;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
 #full small{opacity:.6}
 .spark{z-index:30}
+.tools #load,.tools #clr{padding:7px 12px;font-size:14px}
+textarea{height:88px}
+*{touch-action:manipulation}
+html,body{overflow:hidden;overscroll-behavior:none}
+#stage.spin,#stage.win{transform:none;animation:none}
+#win{display:block;font-size:26px}
 </style>
 </head>
 <body>
@@ -121,13 +127,12 @@ textarea{height:74px;border-radius:20px;padding:8px 16px}
 <header><h1>Случайное</h1><button id="gear" class="glass" aria-label="Настройки">⚙️</button></header>
 
 <section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas><button id="spin" aria-label="Крутить">🎲</button></div><div id="win" hidden></div><p id="hint"></p></section>
-<div id="hist"></div>
 <div class="row" id="range">
 <label class="glass">От<input id="min" inputmode="numeric" maxlength="15" value="1"></label>
 <label class="glass">До<input id="max" inputmode="numeric" maxlength="15" value="100"></label>
 </div>
 <div id="listbox"><textarea id="list" class="glass" aria-label="Варианты, каждый с новой строки" placeholder="Каждый вариант с новой строки"></textarea>
-<div class="tools"><span id="count"></span><button id="load" class="glass">📂 Excel</button><button id="clr" class="glass">🗑 Очистить</button></div><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+<div class="tools"><span id="count"></span><button id="load" class="glass">📂 Excel</button></div><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
 
 <button id="go">🎲 Выбрать</button>
 <nav class="seg glass"><button id="mNum"><i>🔢</i>Числа</button><button id="mList"><i>📝</i>Список</button><button id="mWheel"><i>🎡</i>Колесо</button></nav>
@@ -138,7 +143,6 @@ textarea{height:74px;border-radius:20px;padding:8px 16px}
 <label>📳 Встряхнуть для выбора<input type="checkbox" role="switch" id="shake"></label>
 
 </div><button id="done">Готово</button></div></div>
-<div id="full" hidden><div>🎉</div><strong></strong><p></p><small>Нажмите, чтобы закрыть</small></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),num=$('num'),stage=$('stage'),hint=$('hint'),go=$('go'),min=$('min'),max=$('max'),list=$('list'),uniq=$('uniq');
@@ -154,12 +158,7 @@ function reels(n,text){
 }
 function size(len,text){num.style.fontSize=text?Math.max(22,Math.min(58,520/len))+'px':Math.min(104,(Math.min(innerWidth,440)-72)/(len*.76))+'px'}
 function idle(){$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
-function history(){
-  const h=$('hist');h.textContent='';
-  S.hist[S.mode].forEach(v=>{const e=document.createElement('span');e.className='glass';e.textContent=v;h.append(e)});
-  if(S.hist[S.mode].length){const c=document.createElement('button');c.className='glass';c.textContent='Сбросить';c.style.background='var(--glass)';
-    c.onclick=()=>{if(busy)return;S.hist[S.mode]=[];S.used={};save();history();idle()};h.prepend(c)}
-}
+function history(){}
 function mode(m){
   if(busy)return;S.mode=m;save();
   $('mNum').setAttribute('aria-pressed',m==='num');$('mList').setAttribute('aria-pressed',m==='list');
@@ -171,23 +170,15 @@ sndsw.onchange=()=>{S.sound=sndsw.checked;save();audio()};
 $('gear').onclick=()=>{if(!busy)$('sheet').hidden=false};
 $('done').onclick=()=>$('sheet').hidden=true;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')e.target.hidden=true};
-function celebrate(res,note){
-  const f=$('full'),t=f.querySelector('strong');t.textContent=res;
-  t.style.fontSize=res.length>9?'40px':'';f.querySelector('p').textContent=note;f.hidden=false;sparks();
+function celebrate(res){
+  if(S.mode==='wheel'){$('win').textContent=res;setTimeout(()=>{if(!busy&&S.mode==='wheel'){const w=$('win').textContent;drawWheel();$('win').textContent=w}},2500)}
+  sparks();
 }
-$('full').onclick=()=>{$('full').hidden=true;if(S.mode==='wheel')drawWheel()};
 const count=()=>$('count').textContent='Вариантов: '+lines().length;
-function left(items,key){ // ещё не выпавшие
+function remain(items,key){ // ещё не выпавшие
   let u=S.uniq&&S.used[key]||[];if(u.length>=items.length)u=[];
   const seen=new Set(u);return items.map((_,i)=>i).filter(i=>!seen.has(String(i)));
 }
-let sure;
-$('clr').onclick=()=>{
-  if(busy)return;const c=$('clr');
-  if(!sure){c.textContent='Точно?';sure=setTimeout(()=>{sure=0;c.textContent='🗑 Очистить'},3000);return}
-  clearTimeout(sure);sure=0;c.textContent='🗑 Очистить';
-  list.value=S.list='';S.used={};save();count();if(S.mode==='wheel')drawWheel();
-};
 $('mNum').onclick=()=>mode('num');$('mList').onclick=()=>mode('list');
 uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save();if(S.mode==='wheel')drawWheel()};
 let ac,master;
@@ -232,7 +223,7 @@ function pick(n,key){ // индекс 0..n-1
   return r;
 }
 function run(){
-  if(busy)return;$('full').hidden=true;$('sheet').hidden=true;
+  if(busy)return;$('sheet').hidden=true;
   const text=S.mode!=='num';let res,items,a,n,key;
   if(text){
     items=list.value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -245,7 +236,7 @@ function run(){
     n=b-a+1n;key='n'+a+'-'+b;S.min=String(a);S.max=String(b);
   }
   document.activeElement.blur();audio();busy=true;
-  const avail=S.mode==='wheel'?left(items,key):null,idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
+  const avail=S.mode==='wheel'?remain(items,key):null,idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
   res=text?items[Number(idx)]:String(a+idx);
   if(S.mode==='wheel')return spinWheel(avail.map(i=>items[i]),avail.indexOf(Number(idx)),left0);
   const w=text?1:String(a+n-1n).length,full=res.padStart(w,'0'),lead=text?0:w-res.length;
@@ -339,7 +330,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let angle=0;
 const lines=()=>list.value.split('\n').map(x=>x.trim()).filter(Boolean);
 function drawWheel(items){
-  if(!items){const all=lines();items=left(all,'l'+all.join('|')).map(i=>all[i])}
+  if(!items){const all=lines();items=remain(all,'l'+all.join('|')).map(i=>all[i])}
   const g=$('wheel').getContext('2d'),n=Math.max(items.length,1),step=Math.PI*2/n;
   g.clearRect(0,0,600,600);g.save();g.translate(300,300);g.rotate(angle-Math.PI/2);
   const C=['#007aff','#5856d6','#af52de','#ff2d55','#ff9500','#34c759','#30b0c7'],m=Math.min(n,210),d=Math.PI*2/m;
@@ -386,6 +377,13 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('button,input[type=checkbox]'))return;
   audio();tone(1250,.028,.16,0,'sine',820);
 },true);
+// без масштабирования экрана
+['gesturestart','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+// страховка: если выбор прервался, кнопки снова работают
+let since=0;
+function free(){busy=false;since=0;go.disabled=min.disabled=max.disabled=list.disabled=uniq.disabled=false;idle()}
+addEventListener('error',()=>{if(busy)free()});
+setInterval(()=>{if(!busy)since=0;else if(!since)since=Date.now();else if(Date.now()-since>12000)free()},1000);
 count();mode(S.mode);
 </script>
 </body>
