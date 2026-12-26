@@ -76,28 +76,69 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 6px var(--edge),0 14px 40px #0005}
 #wheelbox::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-13px;border:13px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 3px 3px #0007);z-index:1}
 #win{min-height:1.3em;font-size:28px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:in .5s}
+html{background:var(--bg)}
+.bg{inset:0;overflow:hidden;background:none;animation:none;-webkit-mask:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.bg::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle at 30% 30%,var(--a),transparent 45%),radial-gradient(circle at 70% 65%,var(--b),transparent 45%);animation:calm 12s ease-in-out infinite alternate}
+@keyframes calm{to{transform:rotate(60deg) scale(1.15);filter:hue-rotate(60deg)}}
+body{background:none!important}
+main{height:100%!important;min-height:0!important;gap:8px!important;padding:8px 16px!important;overflow-y:auto}
+h1{font-size:24px}
+#gear{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:19px;line-height:1;background:var(--glass)}
+#stage{min-height:130px;gap:8px;border-radius:28px}
+#stage.win{transform:none;box-shadow:inset 0 1px 1px var(--edge),0 12px 40px #0002;animation:pop .8s}
+@keyframes pop{40%{transform:scale(1.02);box-shadow:0 0 50px var(--acc)}}
+#hist{min-height:30px;flex:none}
+#hist>*{padding:4px 11px;font-size:14px}
+.row label{padding:6px 16px;border-radius:20px}
+.row input{font-size:23px}
+textarea{height:74px;border-radius:20px;padding:8px 16px}
+#listbox{gap:6px;flex:none}
+.tools{display:flex;gap:6px;align-items:center}
+#count{flex:1;color:var(--mut);font-size:14px;padding-left:6px}
+.tools button{padding:7px 12px;font-size:14px;color:var(--ink);background:var(--glass)}
+#go{padding:14px;font-size:18px}
+.seg{grid-template-columns:repeat(3,1fr);border-radius:28px;flex:none}
+.seg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px;font-size:11px;border-radius:24px}
+.seg i{font-style:normal;font-size:21px;line-height:1.2}
+#wheelbox{width:min(100%,280px,30vh);min-width:170px}
+#wheelbox::before{border-width:11px;border-top-width:22px;margin-left:-11px}
+#spin{position:absolute;top:50%;left:50%;width:58px;height:58px;margin:-29px;padding:0;border-radius:50%;background:#fff;font-size:28px;box-shadow:0 4px 14px #0005}
+#win{display:none}
+#sheet{position:fixed;inset:0;z-index:20;background:#0007;display:flex;align-items:flex-end}
+#sheet .panel{width:100%;max-width:460px;margin:auto auto 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:32px 32px 0 0;background:var(--bg);display:flex;flex-direction:column;gap:12px;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+#done{padding:13px}
+#full{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#07080fe8;color:#fff;animation:in .4s}
+#full div{font-size:64px}
+#full strong{font-size:clamp(40px,14vw,72px);line-height:1.15;max-width:100%;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
+#full small{opacity:.6}
+.spark{z-index:30}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
+<meta name="theme-color" content="#07080f"><div class="bg" aria-hidden="true"></div>
 <main>
-<header><h1>Случайное</h1><button id="snd" class="glass" aria-label="Звук"></button></header>
-<div class="seg glass"><button id="mNum">Числа</button><button id="mList">Список</button><button id="mWheel">Колесо</button></div>
-<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas></div><div id="win" hidden></div><p id="hint"></p></section>
+<header><h1>Случайное</h1><button id="gear" class="glass" aria-label="Настройки">⚙️</button></header>
+
+<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas><button id="spin" aria-label="Крутить">🎲</button></div><div id="win" hidden></div><p id="hint"></p></section>
 <div id="hist"></div>
 <div class="row" id="range">
 <label class="glass">От<input id="min" inputmode="numeric" maxlength="15" value="1"></label>
 <label class="glass">До<input id="max" inputmode="numeric" maxlength="15" value="100"></label>
 </div>
 <div id="listbox"><textarea id="list" class="glass" aria-label="Варианты, каждый с новой строки" placeholder="Каждый вариант с новой строки"></textarea>
-<button id="load" class="glass">Загрузить из Excel</button><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
-<div class="set glass">
-<label>Без повторов<input type="checkbox" role="switch" id="uniq"></label>
-<label>Встряхнуть для выбора<input type="checkbox" role="switch" id="shake"></label>
+<div class="tools"><span id="count"></span><button id="load" class="glass">📂 Excel</button><button id="clr" class="glass">🗑 Очистить</button></div><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
 
-</div>
-<button id="go">Выбрать</button>
+<button id="go">🎲 Выбрать</button>
+<nav class="seg glass"><button id="mNum"><i>🔢</i>Числа</button><button id="mList"><i>📝</i>Список</button><button id="mWheel"><i>🎡</i>Колесо</button></nav>
 </main>
+<div id="sheet" hidden><div class="panel"><b>Настройки</b><div class="set glass">
+<label>🔊 Звук<input type="checkbox" role="switch" id="sndsw"></label>
+<label>🔁 Без повторов<input type="checkbox" role="switch" id="uniq"></label>
+<label>📳 Встряхнуть для выбора<input type="checkbox" role="switch" id="shake"></label>
+
+</div><button id="done">Готово</button></div></div>
+<div id="full" hidden><div>🎉</div><strong></strong><p></p><small>Нажмите, чтобы закрыть</small></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),num=$('num'),stage=$('stage'),hint=$('hint'),go=$('go'),min=$('min'),max=$('max'),list=$('list'),uniq=$('uniq');
@@ -125,11 +166,30 @@ function mode(m){
   $('range').hidden=m!=='num';$('listbox').hidden=m==='num';
   $('mWheel').setAttribute('aria-pressed',m==='wheel');num.hidden=m==='wheel';$('wheelbox').hidden=$('win').hidden=m!=='wheel';idle();history();
 }
-function icon(){$('snd').innerHTML='<svg width="22" height="22" viewBox="'+(S.sound?'1.5':'1')+' 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor"/>'+(S.sound?'<path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>')+'</svg>';$('snd').setAttribute('aria-pressed',S.sound)}
-$('snd').style.background='var(--glass)';
-$('snd').onclick=()=>{S.sound=!S.sound;save();audio();icon()};
+const sndsw=$('sndsw');sndsw.checked=S.sound;
+sndsw.onchange=()=>{S.sound=sndsw.checked;save();audio()};
+$('gear').onclick=()=>{if(!busy)$('sheet').hidden=false};
+$('done').onclick=()=>$('sheet').hidden=true;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')e.target.hidden=true};
+function celebrate(res,note){
+  const f=$('full'),t=f.querySelector('strong');t.textContent=res;
+  t.style.fontSize=res.length>9?'40px':'';f.querySelector('p').textContent=note;f.hidden=false;sparks();
+}
+$('full').onclick=()=>{$('full').hidden=true;if(S.mode==='wheel')drawWheel()};
+const count=()=>$('count').textContent='Вариантов: '+lines().length;
+function left(items,key){ // ещё не выпавшие
+  let u=S.uniq&&S.used[key]||[];if(u.length>=items.length)u=[];
+  const seen=new Set(u);return items.map((_,i)=>i).filter(i=>!seen.has(String(i)));
+}
+let sure;
+$('clr').onclick=()=>{
+  if(busy)return;const c=$('clr');
+  if(!sure){c.textContent='Точно?';sure=setTimeout(()=>{sure=0;c.textContent='🗑 Очистить'},3000);return}
+  clearTimeout(sure);sure=0;c.textContent='🗑 Очистить';
+  list.value=S.list='';S.used={};save();count();if(S.mode==='wheel')drawWheel();
+};
 $('mNum').onclick=()=>mode('num');$('mList').onclick=()=>mode('list');
-uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save()};
+uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save();if(S.mode==='wheel')drawWheel()};
 let ac,master;
 function tone(f,dur,vol=.15,delay=0,type='sine',to){
   if(!master)return;
@@ -149,7 +209,7 @@ function audio(){
   }catch(e){}
 }
 function sparks(){
-  const r=num.getBoundingClientRect();
+  const r={left:0,width:innerWidth,top:innerHeight*.4,height:0};
   for(let i=0;i<36;i++){
     const d=document.createElement('i'),an=i/36*6.283,l=90+Math.random()*110;
     d.className='spark';d.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;background:hsl('+(200+Math.random()*110)+' 100% 72%)';
@@ -164,14 +224,15 @@ function rand(n){ // 0..n-1 без смещения
 }
 function pick(n,key){ // индекс 0..n-1
   if(!S.uniq)return rand(n);
-  let u=S.used[key]||[];const seen=new Set(u);
+  let u=S.used[key]||[];
   if(BigInt(u.length)>=n)u=[];
+  const seen=new Set(u);
   let r;do r=rand(n);while(seen.has(String(r)));
-  S.used={[key]:[...u,String(r)]};
+  delete S.used[key];S.used[key]=[...u,String(r)];Object.keys(S.used).slice(0,-6).forEach(k=>delete S.used[k]);
   return r;
 }
 function run(){
-  if(busy)return;
+  if(busy)return;$('full').hidden=true;$('sheet').hidden=true;
   const text=S.mode!=='num';let res,items,a,n,key;
   if(text){
     items=list.value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -184,9 +245,9 @@ function run(){
     n=b-a+1n;key='n'+a+'-'+b;S.min=String(a);S.max=String(b);
   }
   document.activeElement.blur();audio();busy=true;
-  const idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
+  const avail=S.mode==='wheel'?left(items,key):null,idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
   res=text?items[Number(idx)]:String(a+idx);
-  if(S.mode==='wheel')return spinWheel(items,Number(idx),left0);
+  if(S.mode==='wheel')return spinWheel(avail.map(i=>items[i]),avail.indexOf(Number(idx)),left0);
   const w=text?1:String(a+n-1n).length,full=res.padStart(w,'0'),lead=text?0:w-res.length;
   size(text?items.reduce((m,x)=>Math.max(m,x.length),0):w,text);
   const cells=reels(w,text),quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -218,16 +279,17 @@ function run(){
       }
     });
     if(left)return requestAnimationFrame(tick);
-    num.classList.add('boom');sparks();
+    num.classList.add('boom');
     [523,659,784,1047].forEach((q,k)=>tone(q,1.1,.14,k*.08));
     stage.className='glass win';
     hint.textContent=left0===null?'Готово':left0?'Осталось: '+left0:'Выпали все, начинаем заново';
     S.hist[S.mode]=[res,...S.hist[S.mode]].slice(0,10);save();history();
     busy=false;go.disabled=min.disabled=max.disabled=list.disabled=uniq.disabled=false;
+    celebrate(res,left0===null?'':left0?'Осталось: '+left0:'Выпали все, начинаем заново');
   })(start);
 }
 go.onclick=run;
-list.oninput=()=>{S.list=list.value;save();if(S.mode==='wheel')drawWheel()};
+list.oninput=()=>{S.list=list.value;save();count();if(S.mode==='wheel')drawWheel()};
 // надписи сами исчезают
 let timer;
 new MutationObserver(()=>{hint.classList.remove('off');clearTimeout(timer);timer=setTimeout(()=>hint.classList.add('off'),3000)}).observe(hint,{childList:true});
@@ -252,7 +314,7 @@ $('file').onchange=async e=>{
     }else wb=XLSX.read(buf);
     const out=wb?toLines(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})):lines;
     if(!out.length){hint.textContent='В файле нет имён';return}
-    list.value=out.join('\n');S.list=list.value;S.used={};save();if(S.mode==='wheel')drawWheel();
+    list.value=out.join('\n');S.list=list.value;S.used={};save();count();if(S.mode==='wheel')drawWheel();
     hint.textContent='Загружено: '+out.length;
   }catch(x){hint.textContent='Не удалось прочитать файл'}
 };
@@ -276,14 +338,14 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 // колесо
 let angle=0;
 const lines=()=>list.value.split('\n').map(x=>x.trim()).filter(Boolean);
-function drawWheel(items=lines()){
+function drawWheel(items){
+  if(!items){const all=lines();items=left(all,'l'+all.join('|')).map(i=>all[i])}
   const g=$('wheel').getContext('2d'),n=Math.max(items.length,1),step=Math.PI*2/n;
   g.clearRect(0,0,600,600);g.save();g.translate(300,300);g.rotate(angle-Math.PI/2);
-  const colors=Math.min(n,360);
-  for(let i=0;i<colors;i++){
-    const d=Math.PI*2/colors;
+  const C=['#007aff','#5856d6','#af52de','#ff2d55','#ff9500','#34c759','#30b0c7'],m=Math.min(n,210),d=Math.PI*2/m;
+  for(let i=0;i<m;i++){
     g.beginPath();g.moveTo(0,0);g.arc(0,0,300,i*d,(i+1)*d+.004);
-    g.fillStyle='hsl('+(225+(i*(colors<13?360/colors:47))%140)+' 72% '+(i%2?52:62)+'%)';g.fill();
+    g.fillStyle=C[i===m-1&&i%7===0&&i?3:i%7];g.fill();
   }
   if(n<=40){
     g.fillStyle='#fff';g.textAlign='right';g.textBaseline='middle';
@@ -307,7 +369,8 @@ function spinWheel(items,i,left0){
     const under=Math.floor((((-angle%turn)+turn)%turn)/step);
     if(under!==last&&now-clicked>55){last=under;clicked=now;tone(1500,.03,.12,0,'triangle',900);navigator.vibrate&&navigator.vibrate(5)}
     if(x<1)return requestAnimationFrame(tick);
-    lock(false);$('win').textContent=items[i];stage.className='glass win';sparks();
+    lock(false);stage.className='glass win';
+    celebrate(items[i],left0===null?'':left0?'Осталось: '+left0:'Выпали все, начинаем заново');
     [523,659,784,1047].forEach((q,k)=>tone(q,1.1,.14,k*.08));
     hint.textContent=left0===null?'Готово':left0?'Осталось: '+left0:'Выпали все, начинаем заново';
     S.hist.wheel=[items[i],...S.hist.wheel].slice(0,10);save();history();
@@ -323,7 +386,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('button,input[type=checkbox]'))return;
   audio();tone(1250,.028,.16,0,'sine',820);
 },true);
-icon();mode(S.mode);
+count();mode(S.mode);
 </script>
 </body>
 </html>
