@@ -131,10 +131,18 @@ html,body{overflow:hidden;overscroll-behavior:none}
 .cnt span:last-child{display:flex;align-items:center;gap:12px}
 .cnt button{width:34px;height:34px;padding:0;border-radius:50%;background:var(--edge);color:var(--ink);font-size:20px}
 .cnt b{min-width:22px;text-align:center}
+:root:root:root{color-scheme:dark;--bg:#050b1f;--a:#15398a;--b:#0b5394;--ink:#f5f7ff;--mut:#a3b4da;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.14);--acc:#3b82f6}
+@keyframes calm{to{transform:rotate(60deg) scale(1.15);filter:hue-rotate(-20deg)}}
+#go{background-image:linear-gradient(100deg,#2563eb,#0ea5e9,#4f46e5,#2563eb)}
+#stage,#stage.win{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#podium{background:none;border-radius:0}
+#podium:not([hidden])~*{visibility:hidden}
+#podium b{background-image:linear-gradient(90deg,#fff,#7dd3fc,#93c5fd,#fff)}
+.bg::before{inset:-90%}
 </style>
 </head>
 <body>
-<meta name="theme-color" content="#07080f"><div class="bg" aria-hidden="true"></div>
+<meta name="theme-color" content="#050b1f"><div class="bg" aria-hidden="true"></div>
 <main>
 <header><h1>Случайное</h1><button id="gear" class="glass" aria-label="Настройки">⚙️</button></header>
 
@@ -170,7 +178,7 @@ function reels(n,text){
   return [...num.children];
 }
 function size(len,text){num.style.fontSize=text?Math.max(22,Math.min(58,520/len))+'px':Math.min(104,(Math.min(innerWidth,440)-72)/(len*.76))+'px'}
-function idle(){if(typeof clearDraw==='function')clearDraw();$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
+function idle(){if(typeof clearDraw==='function')clearDraw();$('reset').hidden=!(S.uniq&&Object.keys(S.used).length);$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
 function history(){}
 function mode(m){
   if(busy)return;S.mode=m;save();
@@ -208,7 +216,7 @@ function celebrate(res){
   },S.mode==='wheel'?900:500);
   sparks();
 }
-$('reset').onclick=e=>{e.stopPropagation();if(!busy)idle()};
+$('reset').onclick=e=>{e.stopPropagation();if(busy)return;S.used={};save();idle()};
 const setK=d=>{S.k=Math.min(10,Math.max(1,K()+d));$('kv').textContent=S.k;save();if(!busy)idle()};
 $('less').onclick=()=>setK(-1);$('more').onclick=()=>setK(1);$('kv').textContent=K();
 const count=()=>$('count').textContent='Вариантов: '+lines().length;
@@ -218,7 +226,9 @@ function remain(items,key){ // ещё не выпавшие
 }
 $('mNum').onclick=()=>mode('num');$('mList').onclick=()=>mode('list');
 uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save();if(S.mode==='wheel')drawWheel()};
-let ac,master;
+let ac,master,stale=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stale=true});
+document.addEventListener('touchend',()=>audio(),true);
 function tone(f,dur,vol=.15,delay=0,type='sine',to){
   if(!master)return;
   const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
@@ -231,6 +241,8 @@ function tone(f,dur,vol=.15,delay=0,type='sine',to){
 function audio(){
   try{
     if(navigator.audioSession)navigator.audioSession.type='playback';
+    if(ac&&(stale||ac.state==='closed'||ac.state==='interrupted')){ac.close().catch(()=>{});ac=master=null}
+    stale=false;
     ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
     if(!master){master=ac.createGain();master.connect(ac.destination)}
     master.gain.value=S.sound?1:0;
@@ -240,7 +252,7 @@ function sparks(){
   const r={left:0,width:innerWidth,top:innerHeight*.4,height:0};
   for(let i=0;i<36;i++){
     const d=document.createElement('i'),an=i/36*6.283,l=90+Math.random()*110;
-    d.className='spark';d.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;background:hsl('+(200+Math.random()*110)+' 100% 72%)';
+    d.className='spark';d.style.cssText='left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;background:hsl('+(190+Math.random()*50)+' 100% 72%)';
     document.body.append(d);
     d.animate([{transform:'none',opacity:1},{transform:'translate('+Math.cos(an)*l+'px,'+Math.sin(an)*l+'px) scale(0)',opacity:0}],{duration:800+Math.random()*500,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>d.remove();
   }
@@ -377,7 +389,7 @@ function drawWheel(items){
   if(!items){const all=lines();items=remain(all,'l'+all.join('|')).map(i=>all[i])}
   const g=$('wheel').getContext('2d'),n=Math.max(items.length,1),step=Math.PI*2/n;
   g.clearRect(0,0,600,600);g.save();g.translate(300,300);g.rotate(angle-Math.PI/2);
-  const C=['#007aff','#5856d6','#af52de','#ff2d55','#ff9500','#34c759','#30b0c7'],m=Math.min(n,210),d=Math.PI*2/m;
+  const C=['#2563eb','#0ea5e9','#1e40af','#38bdf8','#4f46e5','#0369a1','#3b82f6'],m=Math.min(n,210),d=Math.PI*2/m;
   for(let i=0;i<m;i++){
     g.beginPath();g.moveTo(0,0);g.arc(0,0,300,i*d,(i+1)*d+.004);
     g.fillStyle=C[i===m-1&&i%7===0&&i?3:i%7];g.fill();
