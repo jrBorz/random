@@ -119,6 +119,18 @@ textarea{height:88px}
 html,body{overflow:hidden;overscroll-behavior:none}
 #stage.spin,#stage.win{transform:none;animation:none}
 #win{display:block;font-size:26px}
+#stage{position:relative}
+#reset{position:absolute;top:10px;right:10px;z-index:6;width:36px;height:36px;padding:0;border-radius:50%;background:var(--edge);color:var(--ink);font-size:20px;line-height:36px}
+#tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:84px;overflow:visible}
+#tray span{padding:4px 12px;border-radius:99px;background:var(--edge);font-size:17px;font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage.multi #wheelbox{width:min(70%,220px,24vh);min-width:150px}
+#podium{position:absolute;inset:0;z-index:5;border-radius:inherit;background:var(--bg);display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:12px;padding:52px 14px 20px;overflow:auto;animation:in .4s}
+#podium b{width:100%;text-align:center;overflow-wrap:anywhere;line-height:1.2;background:linear-gradient(90deg,#8ea2ff,#d58cff,#ff8fb8,#8ea2ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .7s cubic-bezier(.2,1.5,.4,1) backwards,slide 4s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.3)}}
+.cnt{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--edge)}
+.cnt span:last-child{display:flex;align-items:center;gap:12px}
+.cnt button{width:34px;height:34px;padding:0;border-radius:50%;background:var(--edge);color:var(--ink);font-size:20px}
+.cnt b{min-width:22px;text-align:center}
 </style>
 </head>
 <body>
@@ -126,7 +138,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 <main>
 <header><h1>Случайное</h1><button id="gear" class="glass" aria-label="Настройки">⚙️</button></header>
 
-<section id="stage" class="glass" aria-live="polite"><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas><button id="spin" aria-label="Крутить">🎲</button></div><div id="win" hidden></div><p id="hint"></p></section>
+<section id="stage" class="glass" aria-live="polite"><button id="reset" aria-label="Сбросить" hidden>↺</button><div id="podium" hidden></div><div id="num" aria-hidden="true"></div><div id="wheelbox" hidden><canvas id="wheel" width="600" height="600"></canvas><button id="spin" aria-label="Крутить">🎲</button></div><div id="win" hidden></div><p id="hint"></p><div id="tray"></div></section>
 <div class="row" id="range">
 <label class="glass">От<input id="min" inputmode="numeric" maxlength="15" value="1"></label>
 <label class="glass">До<input id="max" inputmode="numeric" maxlength="15" value="100"></label>
@@ -138,6 +150,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 <nav class="seg glass"><button id="mNum"><i>🔢</i>Числа</button><button id="mList"><i>📝</i>Список</button><button id="mWheel"><i>🎡</i>Колесо</button></nav>
 </main>
 <div id="sheet" hidden><div class="panel"><b>Настройки</b><div class="set glass">
+<div class="cnt"><span>🏆 Победителей</span><span><button id="less" aria-label="Меньше">−</button><b id="kv">1</b><button id="more" aria-label="Больше">+</button></span></div>
 <label>🔊 Звук<input type="checkbox" role="switch" id="sndsw"></label>
 <label>🔁 Без повторов<input type="checkbox" role="switch" id="uniq"></label>
 <label>📳 Встряхнуть для выбора<input type="checkbox" role="switch" id="shake"></label>
@@ -157,7 +170,7 @@ function reels(n,text){
   return [...num.children];
 }
 function size(len,text){num.style.fontSize=text?Math.max(22,Math.min(58,520/len))+'px':Math.min(104,(Math.min(innerWidth,440)-72)/(len*.76))+'px'}
-function idle(){$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
+function idle(){if(typeof clearDraw==='function')clearDraw();$('win').textContent='';if(S.mode==='wheel')drawWheel();size(1);reels(1)[0].firstChild.textContent='?';stage.className='glass';hint.textContent=S.mode==='num'?'Задайте диапазон':'Напишите варианты'}
 function history(){}
 function mode(m){
   if(busy)return;S.mode=m;save();
@@ -170,14 +183,38 @@ sndsw.onchange=()=>{S.sound=sndsw.checked;save();audio()};
 $('gear').onclick=()=>{if(!busy)$('sheet').hidden=false};
 $('done').onclick=()=>$('sheet').hidden=true;
 $('sheet').onclick=e=>{if(e.target.id==='sheet')e.target.hidden=true};
+const K=()=>S.k||1;
+function clearDraw(){won=[];final=false;$('tray').textContent='';$('podium').hidden=true;$('reset').hidden=true;stage.classList.remove('multi')}
+function chip(res){
+  const e=document.createElement('span');e.textContent=res;$('tray').append(e);
+  e.animate([{transform:'translateY(-130px) scale(2.4)',opacity:0},{opacity:1,offset:.3},{transform:'none'}],{duration:750,easing:'cubic-bezier(.2,1.2,.3,1)'});
+  tone(660,.12,.14,.5,'triangle',990);
+}
+function podium(){
+  const p=$('podium'),n=won.length;p.textContent='';p.style.fontSize=(n<4?54:n<6?40:28)+'px';
+  won.forEach((w,i)=>{const e=document.createElement('b');e.textContent=w.res;e.style.animationDelay=i*.22+'s';p.append(e);
+    tone([523,659,784,880,1047][i%5],.5,.16,i*.22,'triangle')});
+  [523,659,784,1047,1319].forEach(f=>tone(f,1.6,.09,n*.22+.1));
+  p.hidden=false;sparks();setTimeout(sparks,n*220);
+}
 function celebrate(res){
-  if(S.mode==='wheel'){$('win').textContent=res;setTimeout(()=>{if(!busy&&S.mode==='wheel'){const w=$('win').textContent;drawWheel();$('win').textContent=w}},2500)}
+  won.push({i:cur,res});$('reset').hidden=false;
+  if(K()===1){if(S.mode==='wheel')$('win').textContent=res;sparks();return}
+  stage.classList.add('multi');$('win').textContent=res;
+  setTimeout(()=>{ // номер уезжает вниз
+    if(!won.length)return;$('win').textContent='';chip(res);
+    if(S.mode==='wheel')drawWheel();
+    if(won.length>=K()){final=true;setTimeout(()=>{if(final)podium()},1300)}
+  },S.mode==='wheel'?900:500);
   sparks();
 }
+$('reset').onclick=e=>{e.stopPropagation();if(!busy)idle()};
+const setK=d=>{S.k=Math.min(10,Math.max(1,K()+d));$('kv').textContent=S.k;save();if(!busy)idle()};
+$('less').onclick=()=>setK(-1);$('more').onclick=()=>setK(1);$('kv').textContent=K();
 const count=()=>$('count').textContent='Вариантов: '+lines().length;
 function remain(items,key){ // ещё не выпавшие
-  let u=S.uniq&&S.used[key]||[];if(u.length>=items.length)u=[];
-  const seen=new Set(u);return items.map((_,i)=>i).filter(i=>!seen.has(String(i)));
+  const {seen}=seenFor(BigInt(items.length),key),r=items.map((_,i)=>i).filter(i=>!seen.has(String(i)));
+  return r.length?r:items.map((_,i)=>i);
 }
 $('mNum').onclick=()=>mode('num');$('mList').onclick=()=>mode('list');
 uniq.onchange=()=>{S.uniq=uniq.checked;S.used={};save();if(S.mode==='wheel')drawWheel()};
@@ -213,17 +250,22 @@ function rand(n){ // 0..n-1 без смещения
   do{crypto.getRandomValues(buf);r=((BigInt(buf[0])<<32n)|BigInt(buf[1]))&((1n<<BigInt(bits))-1n)}while(r>=n);
   return r;
 }
-function pick(n,key){ // индекс 0..n-1
-  if(!S.uniq)return rand(n);
-  let u=S.used[key]||[];
-  if(BigInt(u.length)>=n)u=[];
-  const seen=new Set(u);
+let won=[],wonKey='',cur='',final=false;
+function seenFor(n,key){
+  let u=S.uniq&&S.used[key]||[];const mine=won.map(w=>w.i);
+  let seen=new Set([...u,...mine]);
+  if(BigInt(seen.size)>=n){u=[];seen=new Set(mine)}
+  return {u,seen};
+}
+function pick(n,key){
+  const {u,seen}=seenFor(n,key);
   let r;do r=rand(n);while(seen.has(String(r)));
-  delete S.used[key];S.used[key]=[...u,String(r)];Object.keys(S.used).slice(0,-6).forEach(k=>delete S.used[k]);
+  if(S.uniq){delete S.used[key];S.used[key]=[...u,String(r)];Object.keys(S.used).slice(0,-6).forEach(k=>delete S.used[k])}
   return r;
 }
 function run(){
   if(busy)return;$('sheet').hidden=true;
+  if(won.length&&(K()===1||won.length>=K()))idle();
   const text=S.mode!=='num';let res,items,a,n,key;
   if(text){
     items=list.value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -235,9 +277,11 @@ function run(){
     if(a>b){[a,b]=[b,a];[min.value,max.value]=[max.value,min.value]}
     n=b-a+1n;key='n'+a+'-'+b;S.min=String(a);S.max=String(b);
   }
-  document.activeElement.blur();audio();busy=true;
-  const avail=S.mode==='wheel'?remain(items,key):null,idx=pick(n,key),left0=S.uniq?n-BigInt(S.used[key].length):null;
-  res=text?items[Number(idx)]:String(a+idx);
+  if(n<BigInt(K())){hint.textContent='Вариантов меньше, чем победителей';return}
+  if(won.length&&wonKey!==S.mode+key)idle();
+  wonKey=S.mode+key;document.activeElement.blur();audio();busy=true;
+  const avail=S.mode==='wheel'?remain(items,key):null,idx=(cur='',pick(n,key)),left0=S.uniq?n-BigInt(S.used[key].length):null;
+  cur=String(idx);res=text?items[Number(idx)]:String(a+idx);
   if(S.mode==='wheel')return spinWheel(avail.map(i=>items[i]),avail.indexOf(Number(idx)),left0);
   const w=text?1:String(a+n-1n).length,full=res.padStart(w,'0'),lead=text?0:w-res.length;
   size(text?items.reduce((m,x)=>Math.max(m,x.length),0):w,text);
@@ -284,7 +328,7 @@ list.oninput=()=>{S.list=list.value;save();count();if(S.mode==='wheel')drawWheel
 // надписи сами исчезают
 let timer;
 new MutationObserver(()=>{hint.classList.remove('off');clearTimeout(timer);timer=setTimeout(()=>hint.classList.add('off'),3000)}).observe(hint,{childList:true});
-stage.onclick=run;
+stage.onclick=()=>{if(!final)run()};
 function toLines(rows){
   if(rows.length&&/^(№|#|n|имя|фамилия|фио|ф\.и\.о\.?|name|участник[и]?)$/i.test(String(rows[0].find(v=>String(v).trim())||'').trim()))rows=rows.slice(1);
   return rows.map(r=>{
